@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="iPossible6">
+<meta name="theme-color" content="#030604">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-180.png">
+<link rel="manifest" href="manifest.json">
+<title>iPossible6</title>
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { background:#030604; color:#b9cdbe; font:1rem/1.5 -apple-system,Arial,sans-serif; min-height:100vh; padding:calc(1.6rem + env(safe-area-inset-top)) 1.2rem 2rem; }
+  main { max-width:26rem; margin:0 auto; display:grid; gap:1rem; }
+  h1 { font-size:1.5rem; color:#4f9a66; }
+  section { background:#09110b; border:1px solid rgba(79,154,102,.28); border-radius:12px; padding:1rem 1.1rem; }
+  h2 { font-size:1rem; color:#7cc08f; margin-bottom:.4rem; }
+  ol { padding-left:1.2rem; display:grid; gap:.3rem; }
+  p + p { margin-top:.5rem; }
+  .btn { display:block; width:100%; min-height:52px; margin-top:.9rem; border-radius:10px; border:1.5px solid #4f9a66; background:rgba(79,154,102,.18); color:#7cc08f; font:700 1rem Arial,sans-serif; text-align:center; cursor:pointer; }
+  .btn.sec { border-color:rgba(185,205,190,.3); background:none; color:#b9cdbe; }
+  .btn.rouge { border-color:#dc665c; background:none; color:#e0726a; }
+  .btn:disabled { opacity:.45; }
+  #etat { font-weight:700; } #etat.ko { color:#e0726a; } #etat.ok { color:#7cc08f; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🕷️ iPossible6</h1>
+  <section id="bloc_installer" hidden>
+    <h2>Installer sur l'écran d'accueil</h2>
+    <ol><li>Ouvre cette page dans Safari.</li><li>Touche le bouton Partager.</li><li>Choisis « Sur l'écran d'accueil ».</li><li>Ouvre iPossible6 depuis sa nouvelle icône pour charger ton fichier.</li></ol>
+  </section>
+  <section id="bloc_fichier">
+    <h2 id="titre_fichier">Charger le fichier</h2>
+    <p id="texte_fichier">Choisis le fichier iPossible6.html enregistré sur ce téléphone. Il reste sur ce téléphone et n'est envoyé nulle part.</p>
+    <input type="file" id="fichier" accept=".html,.htm,text/html" hidden>
+    <button class="btn" id="choisir" disabled>Choisir le fichier</button>
+    <button class="btn sec" id="ouvrir" hidden>Ouvrir iPossible6</button>
+  </section>
+  <p id="etat" role="status"></p>
+  <section id="bloc_effacer" hidden>
+    <h2>Effacer de ce téléphone</h2>
+    <p>Supprime l'outil, les saisies et les coordonnées.</p>
+    <button class="btn rouge" id="effacer">Effacer</button>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const etat=(t,c)=>{$('etat').textContent=t;$('etat').className=c||'';};
+function base(){return new Promise((ok,ko)=>{const r=indexedDB.open('ip6_coque',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});}
+async function op(mode,f){const d=await base();try{return await new Promise((ok,ko)=>{const t=d.transaction('f',mode),r=f(t.objectStore('f'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error);});}finally{d.close();}}
+const lire=()=>op('readonly',s=>s.get('app'));
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const installe=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+async function afficher(){
+  const a=await lire().catch(()=>null);
+  $('ouvrir').hidden=$('bloc_effacer').hidden=!a;
+  if(a){$('titre_fichier').textContent='Version chargée : '+a.version;$('texte_fichier').textContent='Pour la remplacer, choisis le nouveau fichier. Tes saisies sont conservées.';$('choisir').textContent='Remplacer le fichier';}
+  // iPhone : l'app installée a sa propre mémoire, charger le fichier dans Safari ne servirait à rien
+  if(ios&&!installe){$('bloc_installer').hidden=false;$('bloc_fichier').hidden=true;}
+}
+$('choisir').onclick=()=>$('fichier').click();
+$('ouvrir').onclick=()=>location.replace('./');
+$('fichier').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(f.size>15e6)throw new Error('Fichier trop gros : ce n\'est pas iPossible6.');
+    const t=await f.text(),v=/<meta name="ip6-version" content="([\w. ]{1,12})">/.exec(t);
+    if(!v||!t.includes('<title>iPossible6</title>')||!/<\/html>\s*$/.test(t))throw new Error('Ce fichier n\'est pas iPossible6, ou il est incomplet.');
+    await op('readwrite',s=>s.put({html:t,version:v[1],date:Date.now()},'app'));
+    const r=await lire();if(!r||r.html.length!==t.length)throw new Error('Le téléphone n\'a pas gardé le fichier (mémoire pleine ?).');
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    etat('Version '+v[1]+' chargée, ouverture…','ok');setTimeout(()=>location.replace('./'),700);
+  }catch(x){etat(x.message||'Lecture impossible.','ko');}
+};
+let sur=false;
+$('effacer').onclick=async()=>{
+  if(!sur){sur=true;$('effacer').textContent='Toucher encore pour confirmer';setTimeout(()=>{sur=false;$('effacer').textContent='Effacer';},4000);return;}
+  await op('readwrite',s=>s.clear());
+  Object.keys(localStorage).filter(k=>k.startsWith('ip6_')).forEach(k=>localStorage.removeItem(k));
+  etat('Tout est effacé de ce téléphone.','ok');sur=false;$('effacer').textContent='Effacer';$('titre_fichier').textContent='Charger le fichier';$('choisir').textContent='Choisir le fichier';afficher();
+};
+(async()=>{
+  await afficher();
+  if(!('serviceWorker' in navigator)){etat('Ce navigateur ne permet pas l\'usage hors ligne.','ko');return;}
+  try{
+    await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller)await new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true});setTimeout(ok,3000);});
+    $('choisir').disabled=false;
+  }catch(e){if(await lire().catch(()=>null))$('choisir').disabled=false;else etat('Installation impossible, vérifie le réseau puis recharge la page.','ko');}
+})();
+</script>
+</body>
+</html>
