@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="iPossible6">
+<meta name="apple-mobile-web-app-title" content="6Possible">
 <meta name="theme-color" content="#030604">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-180.png">
 <link rel="manifest" href="manifest.json">
-<title>iPossible6</title>
+<title>6Possible</title>
 <style>
   * { box-sizing:border-box; margin:0; }
   body { background:#030604; color:#b9cdbe; font:1rem/1.5 -apple-system,Arial,sans-serif; min-height:100vh; padding:calc(1.6rem + env(safe-area-inset-top)) 1.2rem 2rem; }
@@ -33,17 +33,17 @@
 </head>
 <body>
 <main>
-  <h1>🕷️ iPossible6</h1>
+  <h1>🕷️ 6Possible</h1>
   <section id="bloc_installer" hidden>
     <h2>Installer sur l'écran d'accueil</h2>
-    <ol><li>Ouvre cette page dans Safari.</li><li>Touche le bouton Partager.</li><li>Choisis « Sur l'écran d'accueil ».</li><li>Ouvre iPossible6 depuis sa nouvelle icône pour charger ton fichier.</li></ol>
+    <ol><li>Ouvre cette page dans Safari.</li><li>Touche le bouton Partager.</li><li>Choisis « Sur l'écran d'accueil ».</li><li>Ouvre 6Possible depuis sa nouvelle icône pour charger ton fichier.</li></ol>
   </section>
   <section id="bloc_fichier">
     <h2 id="titre_fichier">Charger le fichier</h2>
-    <p id="texte_fichier">Choisis le fichier iPossible6.html enregistré sur ce téléphone. Il reste sur ce téléphone et n'est envoyé nulle part.</p>
+    <p id="texte_fichier">Choisis le fichier 6Possible.html enregistré sur ce téléphone. Il reste sur ce téléphone et n'est envoyé nulle part.</p>
     <input type="file" id="fichier" accept=".html,.htm,text/html" hidden>
     <button class="btn" id="choisir" disabled>Choisir le fichier</button>
-    <button class="btn sec" id="ouvrir" hidden>Ouvrir iPossible6</button>
+    <button class="btn sec" id="ouvrir" hidden>Ouvrir 6Possible</button>
   </section>
   <p id="etat" role="status"></p>
   <section id="bloc_effacer" hidden>
@@ -72,9 +72,9 @@ $('ouvrir').onclick=()=>location.replace('./');
 $('fichier').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
-    if(f.size>15e6)throw new Error('Fichier trop gros : ce n\'est pas iPossible6.');
+    if(f.size>15e6)throw new Error('Fichier trop gros : ce n\'est pas 6Possible.');
     const t=await f.text(),v=/<meta name="ip6-version" content="([\w. ]{1,12})">/.exec(t);
-    if(!v||!t.includes('<title>iPossible6</title>')||!/<\/html>\s*$/.test(t))throw new Error('Ce fichier n\'est pas iPossible6, ou il est incomplet.');
+    if(!v||!/<title>(iPossible6|6Possible)<\/title>/.test(t)||!/<\/html>\s*$/.test(t))throw new Error('Ce fichier n\'est pas 6Possible, ou il est incomplet.');
     await op('readwrite',s=>s.put({html:t,version:v[1],date:Date.now()},'app'));
     const r=await lire();if(!r||r.html.length!==t.length)throw new Error('Le téléphone n\'a pas gardé le fichier (mémoire pleine ?).');
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
